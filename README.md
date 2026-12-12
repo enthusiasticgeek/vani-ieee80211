@@ -28,15 +28,28 @@ this package only builds/parses the BYTES of a frame).
   package's own build produces).
 - **Probe Request build / Probe Response parse** -- the standard way to
   actively scan for a specific SSID and learn whether it's WPA2-PSK/
-  CCMP-capable.
+  CCMP-capable. The request advertises this station's full 802.11b/g
+  rate set (12 rates: Supported Rates + Extended Supported Rates); the
+  parse also returns the AP's Capability Information and rate list.
 - **Open System Authentication request build / response parse** -- the
   only algorithm WPA2-PSK ever uses (the real "authentication" happens
   later, in the 4-way handshake itself).
 - **Association Request build (with an embedded RSN IE) / response
-  parse** -- the final step before EAPOL-Key can start.
+  parse** -- the final step before EAPOL-Key can start. The request
+  carries the joint rate set (the AP's rates this station supports,
+  AP bytes verbatim; no common rate -> returns 0, nothing to send) and
+  mac80211's capability bits (ESS, the AP's Privacy bit, Short Preamble,
+  Short Slot Time). The parse returns the 14-bit association ID.
+- **Sequence numbers are the caller's**: every request builder takes a
+  `seq_num` and writes it into Sequence Control (the RTL8188CU TX
+  descriptor copies it from the frame; it does not generate one).
+- **AP side** (for a soft-AP): Beacon / Probe Response build, Probe
+  Request parse (named or wildcard SSID), Association Request parse,
+  Association Response build (AID field with bits 14-15 set, IEEE
+  802.11-2020 9.4.1.8).
 
-Deliberately does NOT include: Beacon parsing (Probe Response covers
-the same fields this package needs), WEP/Shared-Key authentication,
+Deliberately does NOT include: a separate Beacon parser (a Beacon has
+the Probe Response layout, so `probe_response_parse` reads both), WEP/Shared-Key authentication,
 Deauthentication/Disassociation, or any encoding beyond what's needed
 for the one real join sequence WPA2-PSK actually uses.
 
@@ -73,3 +86,14 @@ All self-tests pass under both `vanic run`'s default backend and
   `ieee80211_self_test`, this package's actual `entry` point.
 - `test/host_test.vani` / `test/host_core_test.vani` -- host-runnable
   validation (`vanic run test/host_test.vani`).
+
+## Changelog
+
+- **0.2.0 (2026-12-12)** -- the real-hardware fixes from DhruvaOS's WiFi
+  bring-up (Nov 2026) merged back: full b/g rate set, joint rate
+  negotiation, caller-supplied sequence numbers, mac80211 capability
+  bits, Probe Response capability/rates output, the AP-side builders and
+  parsers; AID bits 14-15 set on build and masked on parse. API change:
+  `probe_request_build`, `auth_request_build`, `assoc_request_build` and
+  `probe_response_parse` take new parameters (see src/core.vani).
+- **0.1.0 (2026-09-15)** -- initial release.

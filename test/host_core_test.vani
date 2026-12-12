@@ -25,17 +25,23 @@ fn main() -> i64 {
   ssid[2] = 0x73 as u8;
   ssid[3] = 0x74 as u8;
 
-  let preq: [u8; 64] = [0 as u8; 64];
-  let preq_len: i64 = probe_request_build(ref own_mac, ref ssid, 4, mut ref preq);
-  assert preq_len == 36;
+  let preq: [u8; 80] = [0 as u8; 80];
+  let preq_len: i64 = probe_request_build(ref own_mac, ref ssid, 4, 1, mut ref preq);
+  // 24 + SSID IE (2+4) + Supported Rates (2+8) + Extended Supported Rates (2+4)
+  assert preq_len == 46;
   assert preq[0] == ((FC_STYPE_PROBE_REQ & (255 as i64)) as u8);
 
   let areq: [u8; 30] = [0 as u8; 30];
-  let areq_len: i64 = auth_request_build(ref bssid, ref own_mac, mut ref areq);
+  let areq_len: i64 = auth_request_build(ref bssid, ref own_mac, 2, mut ref areq);
   assert areq_len == 30;
 
-  let assoc: [u8; 90] = [0 as u8; 90];
-  let assoc_len: i64 = assoc_request_build(ref bssid, ref own_mac, ref ssid, 4, ref rsn, mut ref assoc);
+  let ap_rates: [u8; 16] = [0 as u8; 16];
+  ap_rates[0] = 0x82 as u8;
+  ap_rates[1] = 0x84 as u8;
+  ap_rates[2] = 0x8b as u8;
+  ap_rates[3] = 0x96 as u8;
+  let assoc: [u8; 110] = [0 as u8; 110];
+  let assoc_len: i64 = assoc_request_build(ref bssid, ref own_mac, ref ssid, 4, ref rsn, 3, 0x0011, ref ap_rates, 4, mut ref assoc);
   assert assoc_len == 62;
 
   print "ieee80211 core: RSN IE + probe/auth/assoc request build round trip (no self-test) PASS";
